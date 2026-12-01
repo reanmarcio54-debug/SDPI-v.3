@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrar | SDPI – IFPA Campus Óbidos</title>
+    <link rel="icon" href="img/logo-ifpa.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:wght@400;500;700&display=swap">
+    <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true"><symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.5"/><path d="M3.5 21a8.5 8.5 0 0 1 17 0z"/></symbol><symbol id="i-envelope" viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v.4l-10 6.3L2 6.4V6a1 1 0 0 1 1-1zM2 9l10 6.3L22 9v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3zm0 9.500a1.600 1.600 0 0 1 .8 3V17h-1.600v-.5a1.600 1.600 0 0 1 .8-3z"/></symbol></svg>
+
+    <main class="auth-layout">
+        <aside class="auth-intro">
+            <div class="intro-copy">
+                <a class="intro-brand" href="index.html" aria-label="SDPI – voltar à página principal">
+                    <strong>SDPI</strong>
+                    <span>Instituto Federal do Pará – Campus Óbidos</span>
+                </a>
+                <h1>Mostre o que a sua turma construiu.</h1>
+                <p>Publique seu projeto integrador e veja o que os colegas estão criando.</p>
+            </div>
+        </aside>
+
+        <section class="auth-area" aria-label="Acesso ao SDPI">
+            <div class="auth-card" id="loginScreen">
+                <div class="auth-tabs" role="tablist">
+                    <a class="tab active" aria-current="page">Entrar</a>
+                    <a class="tab" href="#cadastro" data-screen="register">Criar conta</a>
+                </div>
+                <div class="card-heading">
+                    <h2>Bem-vindo(a) de volta</h2>
+                    <p id="loginHint">Entre com seu e-mail para cadastrar e acompanhar seus projetos.</p>
+                </div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginEmail">E-mail</label>
+                        <div class="field">
+                            <svg class="ico" aria-hidden="true"><use href="#i-envelope"/></svg>
+                            <input type="email" id="loginEmail" required autocomplete="email" placeholder="seu.email@ifpa.edu.br">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Senha</label>
+                        <div class="field">
+                            <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+                            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Digite sua senha">
+                        </div>
+                    </div>
+                    <button type="submit" class="auth-btn">Entrar</button>
+                </form>
+            </div>
+
+            <div class="auth-card hidden" id="registerScreen">
+                <div class="auth-tabs" role="tablist">
+                    <a class="tab" href="#login" data-screen="login">Entrar</a>
+                    <a class="tab active" aria-current="page">Criar conta</a>
+                </div>
+                <div class="card-heading">
+                    <h2>Crie sua conta</h2>
+                    <p>Leva menos de um minuto. Depois é só enviar seu primeiro projeto.</p>
+                </div>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label for="regName">Nome completo</label>
+                        <div class="field">
+                            <svg class="ico" aria-hidden="true"><use href="#i-user"/></svg>
+                            <input type="text" id="regName" required autocomplete="name" placeholder="Seu nome completo">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="regEmail">E-mail</label>
+                        <div class="field">
+                            <svg class="ico" aria-hidden="true"><use href="#i-envelope"/></svg>
+                            <input type="email" id="regEmail" required autocomplete="email" placeholder="seu.email@ifpa.edu.br">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="regPassword">Senha</label>
+                        <div class="field">
+                            <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
+                            <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+                        </div>
+                    </div>
+                    <button type="submit" class="auth-btn">Criar conta</button>
+                </form>
+            </div>
+            <p class="auth-note">Site de Divulgação de Projetos Integradores</p>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/auth.js"></script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+:root {
+    --primary-color: #009470;
+    --primary-hover: #007f61;
+    --green-deep: #00624f;
+    --red: #e0151f;
+    --ink: #04332a;
+    --text-color: #2b3a35;
+    --muted: #52695f;
+    --line: #cfe3da;
+    --light-bg: #eef8f3;
+    --font-title: 'Montserrat', 'Segoe UI', sans-serif;
+    --font-body: 'DM Sans', 'Segoe UI', Tahoma, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 32px;
+    display: grid;
+    place-items: center;
+    color: var(--text-color);
+    background: var(--light-bg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.5;
+}
+.hidden { display: none !important; }
+
+.ico {
+    width: 1.15em;
+    height: 1.15em;
+    flex: none;
+    fill: currentColor;
+    fill-rule: evenodd;
+    stroke: none;
+}
+
+/* ---------- Estrutura geral: duas colunas iguais ---------- */
+.auth-layout {
+    width: min(100%, 1020px);
+    min-height: 700px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0, 70, 55, .16);
+}
+
+/* ---------- Coluna esquerda (imagem do IFPA) ---------- */
+.auth-intro {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 40px;
+    color: #fff;
+    background: #009470 url("../img/login-bg.jpg") right bottom / cover no-repeat;
+}
+/* escurece só o topo para o texto ficar legível sobre o padrão claro */
+.auth-intro::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(0, 62, 50, .72) 0%, rgba(0, 62, 50, .4) 30%, rgba(0, 62, 50, 0) 46%);
+}
+
+.intro-brand { color: inherit; text-decoration: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-bottom: 14px; }
+.intro-brand strong { font-family: var(--font-title); font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+.intro-brand span { font-size: 14px; color: rgba(255, 255, 255, .88); }
+
+.intro-copy h1 {
+    margin: 0 0 10px;
+    max-width: 400px;
+    font-family: var(--font-title);
+    font-size: clamp(24px, 2.5vw, 30px);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.02em;
+}
+.intro-copy p { margin: 0; max-width: 360px; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, .94); }
+
+/* ---------- Coluna direita (formulário) ---------- */
+.auth-area {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 44px clamp(28px, 5vw, 64px) 28px;
+}
+.auth-card { width: 100%; max-width: 400px; margin: 0 auto; }
+
+.auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-bottom: 30px;
+    padding: 4px;
+    background: var(--light-bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+}
+.auth-tabs .tab {
+    padding: 10px 12px;
+    text-align: center;
+    border-radius: 7px;
+    color: var(--muted);
+    font-family: var(--font-title);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color .2s, background .2s;
+}
+.auth-tabs .tab:hover { color: var(--primary-hover); }
+.auth-tabs .tab.active { color: #fff; background: var(--primary-color); cursor: default; }
+
+.card-heading { margin-bottom: 26px; }
+.card-heading h2 {
+    margin: 0 0 8px;
+    font-family: var(--font-title);
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -.03em;
+    color: var(--ink);
+}
+.card-heading p { margin: 0; color: var(--muted); font-size: 16px; }
+
+.form-group { margin-bottom: 18px; }
+.form-group label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 700;
+}
+.field { position: relative; }
+.field .ico {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    width: 19px;
+    height: 19px;
+    transform: translateY(-50%);
+    color: #7fa497;
+    pointer-events: none;
+    transition: color .2s;
+}
+.field:focus-within .ico { color: var(--primary-color); }
+.field input {
+    width: 100%;
+    height: 50px;
+    padding: 0 14px 0 44px;
+    border: 1.5px solid var(--line);
+    border-radius: 8px;
+    outline: none;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    transition: border-color .2s, box-shadow .2s;
+}
+.field input::placeholder { color: #8fa89d; }
+.field input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(0,148,112,.16); }
+
+.auth-btn {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 8px;
+    border: 0;
+    border-radius: 8px;
+    color: #fff;
+    background: var(--primary-color);
+    font-family: var(--font-title);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0,148,112,.2);
+    transition: background .2s, transform .2s, box-shadow .2s;
+}
+.auth-btn:hover { background: var(--primary-hover); transform: translateY(-2px); box-shadow: 0 12px 24px rgba(0,148,112,.28); }
+.auth-btn:active { transform: translateY(0); }
+.auth-btn:disabled { opacity: .7; cursor: wait; transform: none; }
+.auth-btn:focus-visible, .tab:focus-visible {
+    outline: 3px solid rgba(0,148,112,.4);
+    outline-offset: 2px;
+}
+
+.auth-note a { color: var(--primary-hover); font-weight: 700; text-decoration: none; }
+.auth-note a:hover { text-decoration: underline; }
+.auth-note { margin: 34px auto 0; text-align: center; color: #6f8a7e; font-size: 13px; }
+
+/* ---------- Celular e tablet ---------- */
+@media (max-width: 860px) {
+    body { padding: 16px; }
+    .auth-layout { max-width: 480px; min-height: 0; grid-template-columns: 1fr; }
+    .auth-intro { padding: 24px; background-position: 85% 0; }
+    .auth-intro::before { background: linear-gradient(180deg, rgba(0, 62, 50, .55), rgba(0, 62, 50, .2)); }
+    .intro-copy h1 { font-size: 22px; margin: 0; }
+    .intro-copy p { display: none; }
+    .intro-brand { margin-bottom: 8px; }
+    .auth-area { padding: 26px 22px 22px; }
+    .auth-note { margin-top: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; }
+}
