@@ -19,7 +19,6 @@ const ALLOWED_EXCEPTION_EMAILS = ['reanmarcio53@gmail.com'];
 
 let pendingEmail = '';
 let pendingName = '';
-let isPasswordRecovery = false;   // true quando a pessoa chegou pelo link do e-mail
 let resetEmail = '';              // e-mail que recebeu o código de redefinição
 
 function isAllowedInstitutionalEmail(email) {
@@ -30,17 +29,24 @@ function isAllowedInstitutionalEmail(email) {
 }
 
 function setupResetScreen() {
-    const byLink = isPasswordRecovery;
-    $('resetCodeGroup').classList.toggle('hidden', byLink);
-    $('resetCode').required = !byLink;
-    $('resetActions').classList.toggle('hidden', byLink);
     $('resetEmailDisplay').textContent = resetEmail;
-    $('resetIntro').textContent = byLink
-        ? 'Escolha uma nova senha com pelo menos 6 caracteres para acessar sua conta no SDPI.'
-        : 'Enviamos um e-mail para você. Se ele trouxer um link, basta clicar nele e escolher a nova senha. Se trouxer um código, digite-o abaixo junto com a nova senha.';
+    $('resetIntro').textContent = 'Enviamos um código de verificação para o seu e-mail. Digite o código abaixo e escolha a nova senha.';
     $('resetCode').value = '';
     $('newPassword').value = '';
     $('confirmNewPassword').value = '';
+}
+
+/* Espera antes de permitir novo pedido (evita pedidos repetidos e o limite de e-mails por hora) */
+function startCooldown(button, label, seconds = 60) {
+    let left = seconds;
+    button.disabled = true;
+    const tick = () => {
+        if (left <= 0) { button.disabled = false; button.textContent = label; return; }
+        button.textContent = `${label} (${left}s)`;
+        left -= 1;
+        setTimeout(tick, 1000);
+    };
+    tick();
 }
 
 function showScreen(screen) {
@@ -133,9 +139,9 @@ async function resendVerificationCode() {
         });
         if (error) throw error;
         alert('Um novo código foi enviado para ' + pendingEmail + '. Verifique sua caixa de entrada e spam.');
+        startCooldown(btn, 'Reenviar código');
     } catch (error) {
         alert('Não foi possível reenviar o código: ' + authMessage(error));
-    } finally {
         btn.disabled = false;
         btn.textContent = 'Reenviar código';
     }
@@ -161,9 +167,8 @@ async function login(e) {
 }
 
 async function sendResetEmail(email) {
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname
-    });
+    // O e-mail traz somente o código (sem link); por isso não há redirectTo.
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
     if (error) throw error;
 }
 
@@ -176,19 +181,20 @@ async function requestPasswordReset(e) {
     }
 
     button.disabled = true;
-    button.textContent = 'Enviando e-mail...';
+    button.textContent = 'Enviando código...';
     try {
         await sendResetEmail(email);
         resetEmail = email;
-        isPasswordRecovery = false;
         setupResetScreen();
         showScreen('reset');
+        startCooldown($('resendResetBtn'), 'Reenviar código');
         $('resetCode').focus();
-    } catch (error) {
-        alert('Não foi possível enviar o e-mail de redefinição: ' + authMessage(error));
-    } finally {
         button.disabled = false;
-        button.textContent = 'Enviar e-mail de redefinição';
+        button.textContent = 'Enviar código por e-mail';
+    } catch (error) {
+        alert('Não foi possível enviar o código: ' + authMessage(error));
+        button.disabled = false;
+        button.textContent = 'Enviar código por e-mail';
     }
 }
 
@@ -200,9 +206,9 @@ async function resendResetCode() {
     try {
         await sendResetEmail(resetEmail);
         alert('Enviamos um novo código para ' + resetEmail + '. Confira também a pasta de spam.');
+        startCooldown(btn, 'Reenviar código');
     } catch (error) {
         alert('Não foi possível reenviar o código: ' + authMessage(error));
-    } finally {
         btn.disabled = false;
         btn.textContent = 'Reenviar código';
     }
@@ -213,23 +219,21 @@ async function updateNewPassword(e) {
     const button = e.submitter || $('resetPasswordForm').querySelector('[type="submit"]');
     const password = $('newPassword').value;
     const confirmPassword = $('confirmNewPassword').value;
-    const code = $('resetCode').value.trim();
+    const code = $('resetCode').value.replace(/\s+/g, '');
 
-    if (!isPasswordRecovery && code.length < 6) return alert('Digite o código de redefinição enviado para o seu e-mail.');
+    if (!resetEmail) { showScreen('forgot'); return alert('Informe o seu e-mail para receber o código.'); }
+    if (!/^\d{6,10}$/.test(code)) return alert('Digite o código de verificação (apenas números) enviado para o seu e-mail.');
     if (password.length < 6) return alert('A nova senha deve ter pelo menos 6 caracteres.');
     if (password !== confirmPassword) return alert('As senhas digitadas não coincidem.');
 
     button.disabled = true;
     button.textContent = 'Salvando nova senha...';
     try {
-        if (!isPasswordRecovery) {
-            const { error: otpError } = await supabaseClient.auth.verifyOtp({ email: resetEmail, token: code, type: 'recovery' });
-            if (otpError) throw otpError;
-        }
+        const { error: otpError } = await supabaseClient.auth.verifyOtp({ email: resetEmail, token: code, type: 'recovery' });
+        if (otpError) throw otpError;
         const { error } = await supabaseClient.auth.updateUser({ password });
         if (error) throw error;
 
-        isPasswordRecovery = false;
         alert('Senha redefinida com sucesso! Você já está conectado(a).');
         location.replace('index.html');
     } catch (error) {
@@ -277,29 +281,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }, true);
 
-    supabaseClient.auth.onAuthStateChange((event) => {
-        if (event === 'PASSWORD_RECOVERY') {
-            isPasswordRecovery = true;
-            setupResetScreen();
-            showScreen('reset');
-            $('newPassword')?.focus();
-        }
-    });
-
+    // Link antigo de redefinição (de e-mails enviados antes): não usamos mais link, só código.
     const hashParams = new URLSearchParams(location.hash.replace(/^#/, ''));
     const searchParams = new URLSearchParams(location.search);
-    if (hashParams.get('error_description')) {
-        alert('O link de redefinição é inválido ou expirou. Solicite um novo código.');
+    const linkAntigo = hashParams.get('type') === 'recovery' || searchParams.get('type') === 'recovery' || hashParams.get('error_description');
+    if (linkAntigo) {
         history.replaceState(null, '', location.pathname);
+        // espera o Supabase terminar de ler o link e só então encerra a sessão criada por ele
+        supabaseClient.auth.getSession().then(() => supabaseClient.auth.signOut()).catch(() => {});
+        alert('A redefinição de senha agora é feita somente por código. Informe o seu e-mail para receber um novo código.');
         showScreen('forgot');
-    } else if (hashParams.get('type') === 'recovery' || searchParams.get('type') === 'recovery') {
-        isPasswordRecovery = true;
-        setupResetScreen();
-        showScreen('reset');
     } else {
         supabaseClient.auth.getSession().then(({ data: { session }, error }) => {
             if (error) console.warn('Não foi possível verificar a sessão:', error.message);
-            if (session && !isPasswordRecovery) location.replace('index.html');
+            if (session) location.replace('index.html');
         }).catch(error => {
             console.error('Falha ao consultar sessão:', error);
         });

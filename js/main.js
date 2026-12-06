@@ -202,6 +202,17 @@ document.addEventListener('DOMContentLoaded', () => {
         closeModals();
     });
     $('lightbox').addEventListener('click', () => $('lightbox').classList.add('hidden'));
+
+    /* Menu do celular (botão com três risquinhos) */
+    const header = document.querySelector('header');
+    const navToggle = $('navToggle');
+    const setNav = open => {
+        header.classList.toggle('nav-open', open);
+        navToggle.setAttribute('aria-expanded', String(open));
+        navToggle.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    };
+    navToggle.addEventListener('click', () => setNav(!header.classList.contains('nav-open')));
+    document.querySelector('nav').addEventListener('click', e => { if (e.target.closest('a')) setNav(false); });
     document.addEventListener('error', e => {
         const img = e.target;
         if (img.tagName !== 'IMG') return;
@@ -496,18 +507,33 @@ const articleBtns = p => p.articles.map(a => `
 const editBtn = p => (canEdit(p) ? `<button type="button" class="edit-project-btn" data-act="edit" data-arg="${esc(p.id)}">${ico('pen')} Editar</button>` : '');
 const deleteBtn = p => (canDelete(p) ? `<button type="button" class="delete-project-btn" data-act="delete" data-arg="${esc(p.id)}">${ico('trash-can')} Apagar</button>` : '');
 
-/* Visualizações: contam ao abrir os detalhes, 1x a cada 6 horas por navegador; o autor não conta. */
-const VIEW_COOLDOWN = 6 * 60 * 60 * 1000;
+/* Visualizações: contam ao abrir os detalhes, no máximo 1x por dia por visitante e projeto.
+   O banco faz a conferência de verdade (hash do visitante, robôs e limite por IP); aqui só evitamos
+   pedidos repetidos. O próprio autor não conta. */
+const VIEW_COOLDOWN = 24 * 60 * 60 * 1000;
+function visitorId() {
+    try {
+        let id = localStorage.getItem('sdpi_visitor');
+        if (!id || id.length < 16) {
+            id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+                : Array.from({ length: 4 }, () => Math.random().toString(36).slice(2, 10)).join('');
+            localStorage.setItem('sdpi_visitor', id);
+        }
+        return id;
+    } catch (e) {
+        return null;   // sem armazenamento: o banco usa IP + navegador
+    }
+}
 async function registerView(p) {
     if (user && p.userId === user.id) return;
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem('sdpi_views') || '{}'); } catch (e) { seen = {}; }
     if (Date.now() - (seen[p.id] || 0) < VIEW_COOLDOWN) return;
     try {
-        const { error } = await supabaseClient.rpc('register_project_view', { p_project: p.id });
+        const { error } = await supabaseClient.rpc('register_project_view', { p_project: p.id, p_visitor: visitorId() });
         if (error) throw error;
         seen[p.id] = Date.now();
-        try { localStorage.setItem('sdpi_views', JSON.stringify(seen)); } catch (e) { /* sem armazenamento: tudo bem */ }
+        try { localStorage.setItem('sdpi_views', JSON.stringify(seen)); } catch (e) { /* tudo bem */ }
         p.views += 1;
         document.querySelectorAll(`[data-views="${p.id}"]`).forEach(el => { el.textContent = viewsLabel(p.views); });
     } catch (viewError) {
@@ -531,7 +557,11 @@ function showDetail(id) {
         <div class="detail-info">
             ${tagsHtml(p)}
             <h3 id="detailTitle">${esc(p.title)}</h3>
-            <p class="detail-meta">${ico('user')} Por <strong>${esc(p.author)}</strong>${p.created ? ` · publicado em ${fmtDate(p.created)}` : ''} · ${ico('eye')} <span data-views="${esc(p.id)}">${viewsLabel(p.views)}</span></p>
+            <p class="detail-meta">
+                <span class="meta-item">${ico('user')} Por <strong>${esc(p.author)}</strong></span>
+                ${p.created ? `<span class="meta-item">Publicado em ${fmtDate(p.created)}</span>` : ''}
+                <span class="meta-item views">${ico('eye')} <span data-views="${esc(p.id)}">${viewsLabel(p.views)}</span></span>
+            </p>
             <div class="detail-section">
                 <span class="detail-label">Resumo</span>
                 <p class="detail-summary">${esc(p.summary)}</p>

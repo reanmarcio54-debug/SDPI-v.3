@@ -219,7 +219,8 @@ body {
 .link-action {
     border: 0;
     background: none;
-    padding: 4px 0;
+    padding: 10px 0;
+    min-height: 44px;
     color: var(--primary-hover);
     font: inherit;
     font-size: 14px;
@@ -228,7 +229,8 @@ body {
 }
 .link-action:hover { text-decoration: underline; }
 .link-action:disabled { opacity: 0.6; cursor: wait; }
-#verifyCode {
+#verifyCode,
+#resetCode {
     letter-spacing: 0.25em;
     font-weight: 700;
     font-size: 18px;
@@ -238,4 +240,14 @@ body {
     display: flex;
     justify-content: flex-end;
     margin-top: 8px;
+}
+
+/* celulares pequenos: painel verde mais baixo para o formulário aparecer sem rolar tanto */
+@media (max-width: 480px) {
+    body { padding: 10px; }
+    .auth-intro { padding: 16px 18px; }
+    .intro-brand { margin-bottom: 4px; }
+    .intro-copy h1 { font-size: 18px; }
+    .auth-area { padding: 20px 18px 18px; }
+    .auth-note { margin-top: 18px; }
 }

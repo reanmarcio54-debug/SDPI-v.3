@@ -83,6 +83,20 @@ header {
 }
 
 .logo-area { display: flex; align-items: center; gap: 14px; }
+.nav-toggle {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--green-deep);
+    cursor: pointer;
+}
+.nav-toggle:hover { background: var(--wash); }
+.nav-toggle .ico { width: 22px; height: 22px; vertical-align: baseline; }
 .logo-barra { height: 54px; width: auto; object-fit: contain; }
 .logo-text h1 { font-size: 22px; font-weight: 800; line-height: 1.1; color: var(--primary-color); }
 .logo-text p { margin-top: 2px; max-width: 190px; font-size: 12px; line-height: 1.3; color: var(--muted); }
@@ -476,7 +490,7 @@ nav a:hover { background: var(--wash); color: var(--primary-hover); }
 .pcard-foot .author span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
 /* position+z-index: fica acima da área clicável do título (que cobre o cartão todo) */
 .pcard-meta { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
-.pcard-meta .edit-project-btn { padding: 6px 12px; font-size: 13px; }
+.pcard-meta .edit-project-btn { padding: 8px 14px; font-size: 13px; min-height: 38px; }
 .views { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .views .ico { width: 16px; height: 16px; color: var(--primary-color); vertical-align: baseline; }
 .slide-actions .views { margin-right: 4px; }
@@ -646,7 +660,8 @@ footer { background: var(--ink); color: rgba(255, 255, 255, .78); font-size: 15p
 
 .detail-info { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 34px 32px 28px; overflow-y: auto; overflow-wrap: anywhere; }
 .detail-info h3 { font-size: 24px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; color: var(--ink); padding-right: 36px; }
-.detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+.detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; font-size: 14px; color: var(--muted); }
+.meta-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .detail-meta .ico { width: 16px; height: 16px; color: var(--primary-color); vertical-align: baseline; }
 .detail-section { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
 .detail-label { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary-color); }
@@ -788,9 +803,20 @@ footer { background: var(--ink); color: rgba(255, 255, 255, .78); font-size: 15p
 @media (max-width: 992px) {
     :root { --header-h: 70px; }
 
-    .header-container { grid-template-columns: 1fr auto; gap: 6px 16px; padding-top: 10px; padding-bottom: 10px; }
-    nav { grid-column: 1 / -1; order: 3; }
-    nav ul { flex-wrap: wrap; }
+    .header-container {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas: "logo user toggle" "nav nav nav";
+        gap: 6px 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+    .logo-area { grid-area: logo; min-width: 0; }
+    .user-menu { grid-area: user; }
+    .nav-toggle { grid-area: toggle; display: inline-grid; }
+    nav { grid-area: nav; display: none; }
+    header.nav-open nav { display: block; }
+    nav ul { flex-direction: column; align-items: stretch; gap: 2px; padding: 6px 0 4px; border-top: 1px solid var(--line); }
+    nav a { display: block; padding: 13px 14px; font-size: 15px; text-align: left; }
     .logo-barra { height: 46px; }
 
     .hero { grid-template-columns: 1fr; gap: 48px; padding: 56px 24px 64px; }
@@ -817,17 +843,32 @@ footer { background: var(--ink); color: rgba(255, 255, 255, .78); font-size: 15p
 @media (max-width: 600px) {
     header { position: static; }
 
+    /* carrossel: resumo curto (sem rolagem dentro da rolagem); o texto completo fica em "Ver detalhes" */
+    .slide-info p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; max-height: none; overflow: hidden; padding-right: 0; }
+    .slide-actions .btn-article, .pcard-meta .edit-project-btn, .detail-info .slide-actions button { min-height: 42px; }
+    .logout-btn, .chip { min-height: 40px; }
+    .admin-tag { font-size: 12px; }
+    .footer-links a, footer a { display: inline-block; padding: 6px 0; }
+
     /* cabeçalho no celular: a marca encolhe e o menu do usuário quebra linha em vez de estourar a tela */
-    .header-container { grid-template-columns: minmax(0, 1fr) auto; }
     .logo-area { gap: 10px; min-width: 0; }
     .logo-barra { height: 40px; }
     .logo-text p { display: none; }
-    .user-menu { flex-wrap: wrap; justify-content: flex-end; gap: 6px 8px; max-width: 58vw; }
+    .user-menu { flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; max-width: 46vw; }
     #userDisplay { max-width: 120px; }
     .container { padding: 0 16px; }
     .logo-text p { display: none; }
-    nav a { padding: 8px 12px; font-size: 13px; }
     #userDisplay { max-width: 110px; }
+}
+
+@media (max-width: 480px) {
+    /* telas estreitas: o nome sai do cabeçalho (ele já aparece nos cartões); ficam a etiqueta e o botão Sair */
+    #userDisplay { display: none !important; }
+    .admin-tag { font-size: 0; padding: 5px 10px; }
+    .admin-tag::after { content: 'Admin'; font-size: 12px; }
+    .user-menu { flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 6px; max-width: none; }
+    .header-container { gap: 4px 8px; }
+    .logo-area { gap: 8px; }
 
     .hero { padding: 36px 16px 52px; gap: 36px; }
     .hero-image { box-shadow: -8px 8px 0 var(--primary-color), 0 18px 36px rgba(0, 70, 55, .14); }
@@ -883,4 +924,9 @@ footer { background: var(--ink); color: rgba(255, 255, 255, .78); font-size: 15p
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+
+/* celulares muito estreitos (320px): só o logo do IFPA, para o menu caber sem sobrepor */
+@media (max-width: 340px) {
+    .logo-text { display: none; }
 }
