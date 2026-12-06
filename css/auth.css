@@ -208,3 +208,34 @@ body {
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; }
 }
+
+.verify-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+}
+.link-action {
+    border: 0;
+    background: none;
+    padding: 4px 0;
+    color: var(--primary-hover);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.link-action:hover { text-decoration: underline; }
+.link-action:disabled { opacity: 0.6; cursor: wait; }
+#verifyCode {
+    letter-spacing: 0.25em;
+    font-weight: 700;
+    font-size: 18px;
+}
+
+.forgot-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}

@@ -7,41 +7,43 @@ const fmtDate = iso => (iso ? new Date(iso).toLocaleDateString('pt-BR') : '');
 const ico = id => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
 const BUCKET = 'sdpi-documents', IMG_BUCKET = 'sdpi-images';
+const ALLOWED_EMAIL_DOMAIN = 'ifpa.edu.br';
+const ALLOWED_EXCEPTION_EMAILS = ['reanmarcio53@gmail.com'];
+const isAllowedInstitutionalEmail = email => {
+    const value = String(email || '').trim().toLowerCase();
+    if (ALLOWED_EXCEPTION_EMAILS.includes(value)) return true;
+    const parts = value.split('@');
+    return parts.length === 2 && parts[0].length > 0 && parts[1] === ALLOWED_EMAIL_DOMAIN;
+};
 const MAX_SIZE = 10 * 1024 * 1024, MAX_FILES = 5, MAX_IMG = 5 * 1024 * 1024;
 const IMG_EXTS = ['jpg', 'jpeg', 'png'];
 const NO_IMG = 'img/sem-imagem.svg';
 const CATEGORIES = ['Informática', 'TADS', 'Meio Ambiente', 'Agropecuária', 'Floresta', 'LEDOC', 'Outro'];
-const FEATURED = 6, PAGE = 9;
+const FEATURED = 3, PAGE = 9;   // carrossel = os 3 projetos mais visualizados
 const IMG_MSG = 'A imagem precisa ser JPG ou PNG de até 5 MB.';
 
 const extOf = name => String(name).split('.').pop().toLowerCase();
 const imgMime = name => (extOf(name) === 'png' ? 'image/png' : 'image/jpeg');
 const imgInvalid = f => !IMG_EXTS.includes(extOf(f.name)) || f.size > MAX_IMG;
+/* PDFs que ficam dentro do próprio site (pasta docs/) em vez do Storage do Supabase. */
+const isLocalDoc = path => /^docs\//.test(String(path || ''));
 const imagePathFromUrl = url => {
     const m = String(url || '').match(/\/storage\/v1\/object\/public\/sdpi-images\/(.+)$/);
     return m ? decodeURIComponent(m[1]) : null;
 };
 
 /* Aceita links com ou sem https://, só http/https, e devolve o endereço normalizado. */
-function normalizeUrl(raw) {
-    let u = String(raw || '').trim();
-    if (!u) return { url: null };
-    if (/\s/.test(u) || /^(javascript|data|vbscript|file|ftp|mailto|tel|blob):/i.test(u)) return { error: true };
-    if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/\//, '');
-    try {
-        const x = new URL(u);
-        if (!/^https?:$/.test(x.protocol)) return { error: true };
-        if (!x.hostname.includes('.') && x.hostname !== 'localhost') return { error: true };
-        return { url: x.href };
-    } catch { return { error: true }; }
-}
-
 /* ---------- Estado ---------- */
 let user = null, isAdmin = false, slide = 0, projects = [];
 let filter = 'Todos', query = '', shown = PAGE;
 let pickedImage = null, pickedPdfs = [];
+let editingProject = null, existingArticles = [], removedArticles = [];
 
-const featured = () => projects.slice(0, FEATURED);
+/* Carrossel: os 3 mais visualizados (empate: o mais recente primeiro) */
+const featured = () => [...projects]
+    .sort((a, b) => b.views - a.views || new Date(b.created) - new Date(a.created))
+    .slice(0, FEATURED);
+const canEdit = p => !!user && (p.userId === user.id || isAdmin);
 const canDelete = p => !!user && (p.userId === user.id || isAdmin);
 
 function toast(msg, type = 'info') {
@@ -61,6 +63,7 @@ function mapProject(row) {
         id: row.id, title: row.title, category: row.category, type: row.project_type || 'Projeto',
         url: row.project_url || '', img: row.image_url || NO_IMG, summary: row.summary || '',
         author: row.profiles?.name || 'Autor não identificado', userId: row.user_id, created: row.created_at,
+        views: Number(row.views || 0),
         articles: (row.project_documents || []).map(d => ({
             id: d.id, name: d.file_name, size: Number(d.file_size || 0), path: d.file_path
         }))
@@ -79,6 +82,58 @@ function closeModals() {
     document.body.classList.remove('modal-open');
 }
 
+function resetProjectFormMode() {
+    editingProject = null;
+    existingArticles = [];
+    removedArticles = [];
+    $('projectForm').reset();
+    setImage(null);
+    pickedPdfs = [];
+    renderPdfList();
+    $('summaryCount').textContent = '0 / 2000';
+    $('formTitle').textContent = 'Enviar projeto';
+    $('formSubtitle').textContent = 'Preencha todos os campos para publicar na vitrine.';
+    $('formSubmitBtn').textContent = 'Publicar na vitrine';
+    $('pdfHint').textContent = 'Obrigatório: 1 a 5 arquivos PDF de até 10 MB cada';
+}
+
+function openCreateModal() {
+    resetProjectFormMode();
+    openModal('formModalOverlay');
+}
+
+function openEditModal(id) {
+    const p = projects.find(x => x.id === id);
+    if (!p || !canEdit(p)) return toast('Você só pode editar os seus próprios projetos.', 'error');
+
+    closeModals();
+    resetProjectFormMode();
+    editingProject = p;
+    existingArticles = p.articles.map(a => ({ ...a }));
+    removedArticles = [];
+
+    $('formTitle').textContent = 'Editar projeto';
+    $('formSubtitle').textContent = 'Atualize as informações, a capa ou os artigos em PDF do seu projeto.';
+    $('formSubmitBtn').textContent = 'Salvar alterações';
+    $('pdfHint').textContent = 'Mantenha ou adicione PDFs (total de 1 a 5 arquivos de até 10 MB cada)';
+
+    $('projTitle').value = p.title;
+    $('projCategory').value = p.category;
+    $('projType').value = p.type;
+    $('projSummary').value = p.summary;
+    $('summaryCount').textContent = `${p.summary.length} / 2000`;
+
+    if (p.img && p.img !== NO_IMG) {
+        const box = $('imagePreview');
+        box.innerHTML = `<img src="${esc(p.img)}" alt="Capa atual do projeto"><span class="form-hint">Capa atual (selecione outra imagem apenas se desejar trocar)</span>`;
+        box.classList.remove('hidden');
+        $('imageName').textContent = 'Capa atual mantida';
+    }
+
+    renderPdfList();
+    openModal('formModalOverlay');
+}
+
 /* ---------- Ações (data-act) ---------- */
 const actions = {
     scroll: id => $(id).scrollIntoView({ behavior: 'smooth' }),
@@ -86,15 +141,35 @@ const actions = {
     go: i => goTo(Number(i)),
     open: () => {
         if (!user) { location.href = 'login.html?motivo=enviar'; return; }
-        openModal('formModalOverlay');
+        openCreateModal();
+    },
+    edit: id => {
+        if (!user) { location.href = 'login.html'; return; }
+        openEditModal(id);
     },
     close: () => closeModals(),
+    zoom: src => { $('lightboxImg').src = src; $('lightbox').classList.remove('hidden'); },
+    'close-zoom': () => $('lightbox').classList.add('hidden'),
     detail: id => showDetail(id),
     filter: value => { filter = value; shown = PAGE; renderVitrine(); },
     more: () => { shown += PAGE; renderVitrine(); },
     clear: () => { filter = 'Todos'; query = ''; $('vitrineSearch').value = ''; shown = PAGE; renderVitrine(); },
-    'remove-image': () => setImage(null),
+    'remove-image': () => {
+        setImage(null);
+        if (editingProject && editingProject.img && editingProject.img !== NO_IMG) {
+            const box = $('imagePreview');
+            box.innerHTML = `<img src="${esc(editingProject.img)}" alt="Capa atual do projeto"><span class="form-hint">Capa atual mantida</span>`;
+            box.classList.remove('hidden');
+            $('imageName').textContent = 'Capa atual mantida';
+        }
+    },
     'remove-pdf': i => { pickedPdfs.splice(Number(i), 1); renderPdfList(); },
+    'remove-existing-pdf': i => {
+        const idx = Number(i);
+        const [removed] = existingArticles.splice(idx, 1);
+        if (removed) removedArticles.push(removed);
+        renderPdfList();
+    },
     logout: async () => {
         const { error } = await supabaseClient.auth.signOut();
         if (error) throw error;
@@ -104,13 +179,12 @@ const actions = {
     download: documentId => {
         const doc = projects.flatMap(p => p.articles).find(a => a.id === documentId);
         if (!doc) return toast('Documento não encontrado.', 'error');
-        const { data } = supabaseClient.storage.from(BUCKET).getPublicUrl(doc.path);
-        window.open(data.publicUrl, '_blank', 'noopener');
+        const url = isLocalDoc(doc.path) ? doc.path : supabaseClient.storage.from(BUCKET).getPublicUrl(doc.path).data.publicUrl;
+        window.open(url, '_blank', 'noopener');
     }
 };
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Eventos registrados antes das consultas ao banco: a interface continua ativa mesmo offline.
     document.addEventListener('click', async e => {
         if (e.target.classList?.contains('modal-overlay')) { closeModals(); return; }
         const el = e.target.closest('[data-act]');
@@ -122,7 +196,12 @@ document.addEventListener('DOMContentLoaded', () => {
             toast('Não foi possível concluir esta ação: ' + (error.message || error), 'error');
         }
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (!$('lightbox').classList.contains('hidden')) { $('lightbox').classList.add('hidden'); return; }
+        closeModals();
+    });
+    $('lightbox').addEventListener('click', () => $('lightbox').classList.add('hidden'));
     document.addEventListener('error', e => {
         const img = e.target;
         if (img.tagName !== 'IMG') return;
@@ -146,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
         e.target.value = '';
         for (const f of files) {
             if (extOf(f.name) !== 'pdf' || f.size > MAX_SIZE) { toast(`"${f.name}" não é permitido. Use PDF de até 10 MB.`, 'error'); continue; }
-            if (pickedPdfs.length >= MAX_FILES) { toast(`Envie no máximo ${MAX_FILES} arquivos.`, 'error'); break; }
+            if (existingArticles.length + pickedPdfs.length >= MAX_FILES) { toast(`Envie no máximo ${MAX_FILES} arquivos.`, 'error'); break; }
             if (!pickedPdfs.some(p => p.name === f.name && p.size === f.size)) pickedPdfs.push(f);
         }
         renderPdfList();
@@ -158,7 +237,10 @@ document.addEventListener('DOMContentLoaded', () => {
 async function init() {
     try {
         const { data: { session } } = await supabaseClient.auth.getSession();
-        if (session) {
+        if (session && !isAllowedInstitutionalEmail(session.user?.email)) {
+            await supabaseClient.auth.signOut();
+            toast('O acesso à área de usuário é permitido somente com e-mail institucional @ifpa.edu.br.', 'error');
+        } else if (session) {
             const au = session.user;
             const [{ data: profile }, { data: adm }] = await Promise.all([
                 supabaseClient.from('profiles').select('name').eq('id', au.id).maybeSingle(),
@@ -194,13 +276,20 @@ async function loadProjects() {
     if (error) throw error;
     if (profileError) throw profileError;
     const profileById = Object.fromEntries((profiles || []).map(p => [p.id, p]));
-    projects = (data || []).map(row => mapProject({ ...row, profiles: profileById[row.user_id] }));
+    let viewsById = {};
+    try {
+        const { data: stats } = await supabaseClient.from('project_stats').select('project_id,views');
+        viewsById = Object.fromEntries((stats || []).map(r => [r.project_id, r.views]));
+    } catch (statsError) {
+        console.warn('Não foi possível carregar as visualizações:', statsError);
+    }
+    projects = (data || []).map(row => mapProject({ ...row, profiles: profileById[row.user_id], views: viewsById[row.id] }));
     renderAll();
 }
 
 function renderAll() { renderCarousel(); renderVitrine(); }
 
-/* ---------- Envio de projeto ---------- */
+/* ---------- Envio e edição de projeto ---------- */
 function setImage(file) {
     const box = $('imagePreview');
     if (box.dataset.url) URL.revokeObjectURL(box.dataset.url);
@@ -217,26 +306,33 @@ function setImage(file) {
 }
 
 function renderPdfList() {
-    $('fileList').innerHTML = pickedPdfs.map((f, i) =>
+    const existingHtml = existingArticles.map((a, i) =>
+        `<li><span class="file-name">${ico('file-pdf')} ${esc(a.name)} <small>${size(a.size)} · atual</small></span><button type="button" class="link-btn" data-act="remove-existing-pdf" data-arg="${i}">Remover</button></li>`
+    ).join('');
+    const newHtml = pickedPdfs.map((f, i) =>
         `<li><span class="file-name">${ico('file-pdf')} ${esc(f.name)} <small>${size(f.size)}</small></span><button type="button" class="link-btn" data-act="remove-pdf" data-arg="${i}">Remover</button></li>`
     ).join('');
+    $('fileList').innerHTML = existingHtml + newHtml;
 }
 
 async function submitProject(e) {
     e.preventDefault();
     if (!user) return toast('Entre na sua conta para enviar um projeto.', 'error');
     const v = k => $(k).value.trim();
+
+    if (editingProject) {
+        return saveEditedProject(e);
+    }
+
     // Imagem e pelo menos um artigo PDF são obrigatórios; o link permanece opcional.
     if (!pickedImage) return toast('Escolha uma imagem de capa para continuar.', 'error');
     if (pickedPdfs.length === 0) return toast('Adicione pelo menos um artigo em PDF para continuar.', 'error');
-    const link = normalizeUrl(v('projUrl'));
-    if (link.error) return toast('O link não parece válido. Exemplos: github.com/usuario/projeto ou https://meusite.com', 'error');
 
     const payload = {
         user_id: user.id, title: v('projTitle'), category: v('projCategory'),
-        project_type: v('projType'), project_url: link.url, image_url: NO_IMG, summary: v('projSummary')
+        project_type: v('projType'), image_url: NO_IMG, summary: v('projSummary')
     };
-    const submit = e.submitter || $('projectForm').querySelector('[type=submit]');
+    const submit = e.submitter || $('formSubmitBtn');
     submit.disabled = true;
     let imagePath = null;
     try {
@@ -273,9 +369,7 @@ async function submitProject(e) {
         }
 
         toast('Projeto publicado na vitrine!', 'ok');
-        $('projectForm').reset();
-        setImage(null); pickedPdfs = []; renderPdfList();
-        $('summaryCount').textContent = '0 / 2000';
+        resetProjectFormMode();
         closeModals();
         slide = 0; filter = 'Todos'; query = ''; $('vitrineSearch').value = ''; shown = PAGE;
         await loadProjects();
@@ -289,6 +383,84 @@ async function submitProject(e) {
     }
 }
 
+async function saveEditedProject(e) {
+    const project = editingProject;
+    if (!project || !canEdit(project)) return toast('Você não tem permissão para editar este projeto.', 'error');
+
+    const v = k => $(k).value.trim();
+    const totalPdfs = existingArticles.length + pickedPdfs.length;
+    if (totalPdfs === 0) return toast('O projeto precisa ter pelo menos um artigo em PDF.', 'error');
+    if (totalPdfs > MAX_FILES) return toast(`O projeto pode ter no máximo ${MAX_FILES} arquivos PDF.`, 'error');
+
+
+    const submit = e.submitter || $('formSubmitBtn');
+    submit.disabled = true;
+    const uploaded = [];            // { bucket, path } enviados nesta edição (para desfazer se algo falhar)
+    const newDocs = [];
+    let newImagePath = null;
+    const oldImagePath = imagePathFromUrl(project.img);
+    const cleanup = () => Promise.all(uploaded.map(u => supabaseClient.storage.from(u.bucket).remove([u.path]).catch(() => {})));
+
+    try {
+        // pasta do autor do projeto (o admin também envia na pasta do autor, permitido pelo banco)
+        const folder = project.userId;
+        let finalImageUrl = project.img;
+        if (pickedImage) {
+            const imgName = pickedImage.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            newImagePath = `${folder}/${crypto.randomUUID()}-${imgName}`;
+            const { error: imgError } = await supabaseClient.storage.from(IMG_BUCKET).upload(newImagePath, pickedImage, {
+                cacheControl: '3600', upsert: false, contentType: imgMime(pickedImage.name)
+            });
+            if (imgError) throw imgError;
+            uploaded.push({ bucket: IMG_BUCKET, path: newImagePath });
+            finalImageUrl = supabaseClient.storage.from(IMG_BUCKET).getPublicUrl(newImagePath).data.publicUrl;
+        }
+
+        for (const file of pickedPdfs) {
+            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+            const path = `${folder}/${project.id}/${crypto.randomUUID()}-${safeName}`;
+            const { error: uploadError } = await supabaseClient.storage.from(BUCKET).upload(path, file, {
+                cacheControl: '3600', upsert: false, contentType: 'application/pdf'
+            });
+            if (uploadError) throw uploadError;
+            uploaded.push({ bucket: BUCKET, path });
+            newDocs.push({ project_id: project.id, user_id: project.userId, file_name: file.name, file_path: path, file_size: file.size });
+        }
+
+        // Atualiza o projeto e confere se o banco realmente gravou (sem permissão, o banco devolve 0 linhas, sem erro).
+        const { data: updated, error: updateError } = await supabaseClient.from('projects').update({
+            title: v('projTitle'), category: v('projCategory'), project_type: v('projType'),
+            image_url: finalImageUrl, summary: v('projSummary')
+        }).eq('id', project.id).select('id');
+        if (updateError) throw updateError;
+        if (!updated || updated.length === 0) throw new Error('o banco não autorizou a alteração deste projeto.');
+
+        if (newDocs.length) {
+            const { error: docsError } = await supabaseClient.from('project_documents').insert(newDocs);
+            if (docsError) throw docsError;
+        }
+
+        // Só agora remove o que saiu (se algo aqui falhar, o projeto já está salvo e íntegro).
+        for (const doc of removedArticles) {
+            const { error: delDocError } = await supabaseClient.from('project_documents').delete().eq('id', doc.id);
+            if (delDocError) { console.warn('Não foi possível remover um PDF:', delDocError); continue; }
+            if (!isLocalDoc(doc.path)) await supabaseClient.storage.from(BUCKET).remove([doc.path]).catch(() => {});
+        }
+        if (newImagePath && oldImagePath) await supabaseClient.storage.from(IMG_BUCKET).remove([oldImagePath]).catch(() => {});
+
+        toast('Projeto atualizado com sucesso!', 'ok');
+        resetProjectFormMode();
+        closeModals();
+        await loadProjects();
+    } catch (error) {
+        console.error(error);
+        await cleanup();
+        toast('Não foi possível salvar as alterações: ' + error.message, 'error');
+    } finally {
+        submit.disabled = false;
+    }
+}
+
 async function deleteProject(id) {
     const project = projects.find(p => p.id === id);
     if (!project || !canDelete(project)) return toast('Você só pode apagar os seus próprios projetos.', 'error');
@@ -297,15 +469,15 @@ async function deleteProject(id) {
         ? `Apagar o projeto "${project.title}" de ${project.author}? Esta ação não pode ser desfeita.`
         : 'Tem certeza que deseja remover este projeto da vitrine?')) return;
     try {
-        const paths = project.articles.map(a => a.path);
-        if (paths.length) {
-            const { error: storageError } = await supabaseClient.storage.from(BUCKET).remove(paths);
-            if (storageError) throw storageError;
-        }
-        const { error } = await supabaseClient.from('projects').delete().eq('id', id);
+        // 1º o registro no banco (e confirma que foi apagado); só depois limpa os arquivos.
+        const { data: apagados, error } = await supabaseClient.from('projects').delete().eq('id', id).select('id');
         if (error) throw error;
+        if (!apagados || apagados.length === 0) throw new Error('o banco não autorizou a exclusão.');
+
+        const paths = project.articles.map(a => a.path).filter(path => !isLocalDoc(path));
+        if (paths.length) await supabaseClient.storage.from(BUCKET).remove(paths).catch(() => {});
         const imgPath = imagePathFromUrl(project.img);
-        if (imgPath) await supabaseClient.storage.from(IMG_BUCKET).remove([imgPath]);
+        if (imgPath) await supabaseClient.storage.from(IMG_BUCKET).remove([imgPath]).catch(() => {});
         closeModals();
         toast('Projeto removido.', 'ok');
         await loadProjects();
@@ -315,31 +487,60 @@ async function deleteProject(id) {
 }
 
 /* ---------- Peças de interface ---------- */
+const viewsLabel = n => `${n} ${n === 1 ? 'visualização' : 'visualizações'}`;
 const tagsHtml = p => `<div class="slide-tags"><span class="badge badge-curso">${esc(p.category)}</span><span class="badge badge-tipo">${esc(p.type)}</span></div>`;
 const articleBtns = p => p.articles.map(a => `
     <button type="button" class="btn-article" data-act="download" data-arg="${esc(a.id)}" title="${esc(a.name)}">
         ${ico('download')}<span>${esc(a.name)}</span> <small>${size(a.size)}</small>
     </button>`).join('');
-const safeLink = p => (/^https?:\/\//i.test(p.url) ? esc(p.url) : '');
-const linkBtn = p => (safeLink(p) ? `<a href="${safeLink(p)}" target="_blank" rel="noopener noreferrer" class="btn-visit-project">${ico('arrow-up-right-from-square')} Acessar projeto</a>` : '');
+const editBtn = p => (canEdit(p) ? `<button type="button" class="edit-project-btn" data-act="edit" data-arg="${esc(p.id)}">${ico('pen')} Editar</button>` : '');
 const deleteBtn = p => (canDelete(p) ? `<button type="button" class="delete-project-btn" data-act="delete" data-arg="${esc(p.id)}">${ico('trash-can')} Apagar</button>` : '');
+
+/* Visualizações: contam ao abrir os detalhes, 1x a cada 6 horas por navegador; o autor não conta. */
+const VIEW_COOLDOWN = 6 * 60 * 60 * 1000;
+async function registerView(p) {
+    if (user && p.userId === user.id) return;
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem('sdpi_views') || '{}'); } catch (e) { seen = {}; }
+    if (Date.now() - (seen[p.id] || 0) < VIEW_COOLDOWN) return;
+    try {
+        const { error } = await supabaseClient.rpc('register_project_view', { p_project: p.id });
+        if (error) throw error;
+        seen[p.id] = Date.now();
+        try { localStorage.setItem('sdpi_views', JSON.stringify(seen)); } catch (e) { /* sem armazenamento: tudo bem */ }
+        p.views += 1;
+        document.querySelectorAll(`[data-views="${p.id}"]`).forEach(el => { el.textContent = viewsLabel(p.views); });
+    } catch (viewError) {
+        console.warn('Não foi possível registrar a visualização:', viewError);
+    }
+}
 
 /* Janela de detalhes */
 function showDetail(id) {
     const p = projects.find(x => x.id === id);
     if (!p) return;
     const arts = articleBtns(p);
+    const hasImg = p.img && p.img !== NO_IMG;
     $('detailBody').innerHTML = `
-        <div class="detail-img"><img src="${esc(p.img)}" alt="Imagem do projeto ${esc(p.title)}"></div>
+        <div class="detail-media">
+            <button type="button" class="detail-frame" ${hasImg ? `data-act="zoom" data-arg="${esc(p.img)}" title="Clique para ampliar"` : 'tabindex="-1" style="cursor:default"'}>
+                <img src="${esc(p.img)}" alt="Imagem do projeto ${esc(p.title)}">
+            </button>
+            ${hasImg ? `<button type="button" class="detail-zoom" data-act="zoom" data-arg="${esc(p.img)}">${ico('search')} Ampliar imagem</button>` : ''}
+        </div>
         <div class="detail-info">
             ${tagsHtml(p)}
             <h3 id="detailTitle">${esc(p.title)}</h3>
-            <p class="detail-meta">Por <strong>${esc(p.author)}</strong>${p.created ? ` · publicado em ${fmtDate(p.created)}` : ''}</p>
-            <p class="detail-summary">${esc(p.summary)}</p>
+            <p class="detail-meta">${ico('user')} Por <strong>${esc(p.author)}</strong>${p.created ? ` · publicado em ${fmtDate(p.created)}` : ''} · ${ico('eye')} <span data-views="${esc(p.id)}">${viewsLabel(p.views)}</span></p>
+            <div class="detail-section">
+                <span class="detail-label">Resumo</span>
+                <p class="detail-summary">${esc(p.summary)}</p>
+            </div>
             ${arts && `<div class="slide-articles"><span class="slide-articles-label">${ico('file-pdf')} Artigos</span>${arts}</div>`}
-            <div class="slide-actions">${linkBtn(p)}${deleteBtn(p)}</div>
+            <div class="slide-actions">${editBtn(p)}${deleteBtn(p)}</div>
         </div>`;
     openModal('detailOverlay');
+    registerView(p);
 }
 
 /* Carrossel (destaques: os mais recentes) */
@@ -356,8 +557,8 @@ function slideHtml(p) {
                 <div class="slide-footer-row">
                     <div class="author">${ico('user')} <span>Autor: ${esc(p.author)}</span></div>
                     <div class="slide-actions">
+                        <span class="views" title="Visualizações">${ico('eye')} <span data-views="${esc(p.id)}">${viewsLabel(p.views)}</span></span>
                         <button type="button" class="btn-article" data-act="detail" data-arg="${esc(p.id)}">Ver detalhes</button>
-                        ${linkBtn(p)}${deleteBtn(p)}
                     </div>
                 </div>
             </div>
@@ -395,6 +596,7 @@ function cardHtml(p) {
                     <span class="author">${ico('user')} <span>${esc(p.author)}</span></span>
                     ${n ? `<span class="pcard-docs">${ico('file-pdf')} ${n} PDF${n > 1 ? 's' : ''}</span>` : ''}
                 </div>
+                <div class="pcard-meta"><span class="views" title="Visualizações">${ico('eye')} <span data-views="${esc(p.id)}">${viewsLabel(p.views)}</span></span>${editBtn(p)}</div>
             </div>
         </article>`;
 }
