@@ -1,5 +1,7 @@
 /* SDPI - autenticação Supabase */
 const $ = id => document.getElementById(id);
+const CODE_LENGTH = 8;   // tamanho do código enviado por e-mail (Supabase: Email OTP length)
+const isValidCode = code => new RegExp(`^\\d{${CODE_LENGTH}}$`).test(code);
 
 // Traduz os erros mais comuns do Supabase Auth para mensagens claras.
 function authMessage(error) {
@@ -7,7 +9,7 @@ function authMessage(error) {
     if (msg.includes('email not confirmed')) return 'Seu e-mail ainda não foi confirmado. Insira o código enviado para a sua caixa de entrada.';
     if (msg.includes('invalid login credentials')) return 'E-mail ou senha incorretos.';
     if (msg.includes('user already registered')) return 'Já existe uma conta com este e-mail. Use a aba Entrar.';
-    if (msg.includes('token has expired') || msg.includes('otp_expired') || msg.includes('invalid token')) return 'Código ou link inválido/expirado. Solicite um novo.';
+    if (msg.includes('token has expired') || msg.includes('otp_expired') || msg.includes('invalid token')) return 'Código inválido ou expirado. Confira os dígitos ou solicite um novo código.';
     if (msg.includes('rate limit') || msg.includes('too many')) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
     if (msg.includes('failed to fetch') || msg.includes('network')) return 'Sem conexão com o servidor. Verifique a internet e tente de novo.';
     if (msg.includes('new password should be different')) return 'A nova senha precisa ser diferente da senha anterior.';
@@ -98,13 +100,13 @@ async function register(e) {
 async function verifyRegistrationCode(e) {
     e.preventDefault();
     const button = e.submitter || $('verifyForm').querySelector('[type="submit"]');
-    const token = $('verifyCode').value.trim();
+    const token = $('verifyCode').value.replace(/\s+/g, '');
     if (!pendingEmail) {
         showScreen('register');
         return;
     }
-    if (token.length < 6) {
-        return alert('Digite o código de confirmação enviado para o seu e-mail.');
+    if (!isValidCode(token)) {
+        return alert(`Digite o código de ${CODE_LENGTH} dígitos (apenas números) enviado para o seu e-mail.`);
     }
 
     button.disabled = true;
@@ -222,7 +224,7 @@ async function updateNewPassword(e) {
     const code = $('resetCode').value.replace(/\s+/g, '');
 
     if (!resetEmail) { showScreen('forgot'); return alert('Informe o seu e-mail para receber o código.'); }
-    if (!/^\d{6,10}$/.test(code)) return alert('Digite o código de verificação (apenas números) enviado para o seu e-mail.');
+    if (!isValidCode(code)) return alert(`Digite o código de ${CODE_LENGTH} dígitos (apenas números) enviado para o seu e-mail.`);
     if (password.length < 6) return alert('A nova senha deve ter pelo menos 6 caracteres.');
     if (password !== confirmPassword) return alert('As senhas digitadas não coincidem.');
 

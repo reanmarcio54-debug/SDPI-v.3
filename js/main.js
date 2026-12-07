@@ -560,7 +560,6 @@ function showDetail(id) {
             <p class="detail-meta">
                 <span class="meta-item">${ico('user')} Por <strong>${esc(p.author)}</strong></span>
                 ${p.created ? `<span class="meta-item">Publicado em ${fmtDate(p.created)}</span>` : ''}
-                <span class="meta-item views">${ico('eye')} <span data-views="${esc(p.id)}">${viewsLabel(p.views)}</span></span>
             </p>
             <div class="detail-section">
                 <span class="detail-label">Resumo</span>
@@ -626,7 +625,6 @@ function cardHtml(p) {
                     <span class="author">${ico('user')} <span>${esc(p.author)}</span></span>
                     ${n ? `<span class="pcard-docs">${ico('file-pdf')} ${n} PDF${n > 1 ? 's' : ''}</span>` : ''}
                 </div>
-                <div class="pcard-meta"><span class="views" title="Visualizações">${ico('eye')} <span data-views="${esc(p.id)}">${viewsLabel(p.views)}</span></span>${editBtn(p)}</div>
             </div>
         </article>`;
 }

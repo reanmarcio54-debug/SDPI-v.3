@@ -235,6 +235,13 @@ body {
     font-weight: 700;
     font-size: 18px;
 }
+/* o texto de exemplo usa a fonte normal (sem o espaçamento largo dos dígitos) */
+#verifyCode::placeholder,
+#resetCode::placeholder {
+    letter-spacing: normal;
+    font-weight: 400;
+    font-size: 15px;
+}
 
 .forgot-row {
     display: flex;

@@ -488,9 +488,6 @@ nav a:hover { background: var(--wash); color: var(--primary-hover); }
 }
 .pcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
 .pcard-foot .author span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
-/* position+z-index: fica acima da área clicável do título (que cobre o cartão todo) */
-.pcard-meta { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; }
-.pcard-meta .edit-project-btn { padding: 8px 14px; font-size: 13px; min-height: 38px; }
 .views { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .views .ico { width: 16px; height: 16px; color: var(--primary-color); vertical-align: baseline; }
 .slide-actions .views { margin-right: 4px; }
@@ -845,7 +842,7 @@ footer { background: var(--ink); color: rgba(255, 255, 255, .78); font-size: 15p
 
     /* carrossel: resumo curto (sem rolagem dentro da rolagem); o texto completo fica em "Ver detalhes" */
     .slide-info p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; max-height: none; overflow: hidden; padding-right: 0; }
-    .slide-actions .btn-article, .pcard-meta .edit-project-btn, .detail-info .slide-actions button { min-height: 42px; }
+    .slide-actions .btn-article, .detail-info .slide-actions button { min-height: 42px; }
     .logout-btn, .chip { min-height: 40px; }
     .admin-tag { font-size: 12px; }
     .footer-links a, footer a { display: inline-block; padding: 6px 0; }
