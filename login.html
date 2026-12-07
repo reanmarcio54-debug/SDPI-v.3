@@ -72,7 +72,7 @@
                     </div>
                     <button type="submit" class="auth-btn">Enviar código por e-mail</button>
                     <div class="verify-actions">
-                        <button type="button" class="link-action" id="backToLoginFromForgotBtn">Voltar para o login</button>
+                        <button type="button" class="link-action" data-screen="login">Voltar para o login</button>
                     </div>
                 </form>
             </div>
@@ -80,10 +80,10 @@
             <div class="auth-card hidden" id="resetPasswordScreen">
                 <div class="card-heading">
                     <h2>Definir nova senha</h2>
-                    <p id="resetIntro">Enviamos um código de verificação para o seu e-mail. Digite o código abaixo e escolha a nova senha.</p>
+                    <p>Enviamos um código de verificação para o seu e-mail. Digite o código abaixo e escolha a nova senha.</p>
                 </div>
                 <form id="resetPasswordForm">
-                    <div class="form-group" id="resetCodeGroup">
+                    <div class="form-group">
                         <label for="resetCode">Código enviado para <strong id="resetEmailDisplay"></strong></label>
                         <div class="field">
                             <svg class="ico" aria-hidden="true"><use href="#i-key"/></svg>
@@ -94,20 +94,20 @@
                         <label for="newPassword">Nova senha</label>
                         <div class="field">
                             <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
-                            <input type="password" id="newPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+                            <input type="password" id="newPassword" required minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
                         </div>
                     </div>
                     <div class="form-group">
                         <label for="confirmNewPassword">Confirmar nova senha</label>
                         <div class="field">
                             <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
-                            <input type="password" id="confirmNewPassword" required minlength="6" autocomplete="new-password" placeholder="Digite a senha novamente">
+                            <input type="password" id="confirmNewPassword" required minlength="8" autocomplete="new-password" placeholder="Digite a senha novamente">
                         </div>
                     </div>
                     <button type="submit" class="auth-btn">Salvar nova senha</button>
-                    <div class="verify-actions" id="resetActions">
+                    <div class="verify-actions">
                         <button type="button" class="link-action" id="resendResetBtn">Reenviar código</button>
-                        <button type="button" class="link-action" id="backToLoginFromResetBtn">Voltar para o login</button>
+                        <button type="button" class="link-action" data-screen="login">Voltar para o login</button>
                     </div>
                 </form>
             </div>
@@ -140,7 +140,7 @@
                         <label for="regPassword">Senha</label>
                         <div class="field">
                             <svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg>
-                            <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+                            <input type="password" id="regPassword" required minlength="8" autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
                         </div>
                     </div>
                     <button type="submit" class="auth-btn">Enviar código de confirmação</button>
@@ -163,7 +163,7 @@
                     <button type="submit" class="auth-btn">Verificar e concluir cadastro</button>
                     <div class="verify-actions">
                         <button type="button" class="link-action" id="resendCodeBtn">Reenviar código</button>
-                        <button type="button" class="link-action" id="backToRegisterBtn">Alterar e-mail</button>
+                        <button type="button" class="link-action" data-screen="register">Alterar e-mail</button>
                     </div>
                 </form>
             </div>
@@ -171,7 +171,7 @@
         </section>
     </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="js/supabase.js"></script>
     <script src="js/auth.js"></script>
 </body>

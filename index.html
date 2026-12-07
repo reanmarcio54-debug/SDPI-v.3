@@ -18,7 +18,7 @@
     <header>
         <div class="container header-container">
             <div class="logo-area">
-                <img src="img/logo-ifpa-obidos.png" alt="Logo IFPA Campus Óbidos" class="logo-barra" data-fallback="img/logo-ifpa.svg" onerror="this.onerror=null;this.src=this.dataset.fallback">
+                <img src="img/logo-ifpa-obidos.png" alt="Logo IFPA Campus Óbidos" class="logo-barra" onerror="this.onerror=null;this.src='img/logo-ifpa.svg'">
                 <div class="logo-text">
                     <h1>SDPI</h1>
                     <p>Site de Divulgação de Projetos Integradores</p>
@@ -52,10 +52,10 @@
         </div>
         <div class="hero-content">
             <h2>Todo projeto integrador merece uma vitrine.</h2>
-            <p>Publique o seu trabalho com imagem, resumo e artigos, e acompanhe o que os colegas do Instituto Federal do Pará – Campus Óbidos estão criando, de softwares a protótipos físicos.</p>
+            <p>Publique o seu trabalho com imagem, resumo e artigo, e acompanhe o que os colegas do Instituto Federal do Pará – Campus Óbidos estão criando, de softwares a protótipos físicos.</p>
             <div class="hero-buttons">
                 <button class="btn btn-primary" data-act="open"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Enviar meu projeto</button>
-                <a href="#projectsSection" class="btn btn-secondary" data-act="scroll" data-arg="vitrineSection"><svg class="ico" aria-hidden="true"><use href="#i-vitrine"/></svg> Ver vitrine</a>
+                <a href="#vitrineSection" class="btn btn-secondary" data-act="scroll" data-arg="vitrineSection"><svg class="ico" aria-hidden="true"><use href="#i-vitrine"/></svg> Ver vitrine</a>
             </div>
         </div>
     </section>
@@ -82,7 +82,7 @@
         </div>
     </section>
 
-    <!-- VITRINE -->
+    <!-- PROJETOS EM DESTAQUE (carrossel) -->
     <section id="projectsSection" class="projects-section">
       <div class="container">
         <h3 class="section-title">Projetos em destaque</h3>
@@ -127,7 +127,7 @@
             </div>
             <ol class="about-steps">
                 <li><span class="step-num">1</span><h4>Crie sua conta</h4><p>Use seu e-mail institucional @ifpa.edu.br e confirme o cadastro com o código enviado.</p></li>
-                <li><span class="step-num">2</span><h4>Envie seu projeto</h4><p>Informe título, área, resumo e imagem, e anexe seus artigos em PDF.</p></li>
+                <li><span class="step-num">2</span><h4>Envie seu projeto</h4><p>Informe título, área, resumo e imagem, e anexe o artigo do projeto em PDF.</p></li>
                 <li><span class="step-num">3</span><h4>Apareça na vitrine</h4><p>Seu trabalho fica visível para colegas, professores e visitantes do site.</p></li>
             </ol>
         </div>
@@ -156,8 +156,8 @@
         <div class="copyright">© 2026 SDPI | Instituto Federal do Pará – Campus Óbidos. Todos os direitos reservados.</div>
     </footer>
 
-    <!-- DETALHES DO PROJETO -->
-        <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+    <!-- IMAGEM AMPLIADA E DETALHES DO PROJETO -->
+    <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
         <button type="button" class="detail-close" data-act="close-zoom" aria-label="Fechar imagem"><svg class="ico" aria-hidden="true"><use href="#i-xmark"/></svg></button>
         <img id="lightboxImg" alt="Imagem ampliada do projeto">
     </div>
@@ -211,6 +211,11 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="field">
+                            <label for="projUrl">Link do projeto <span class="opt">(opcional)</span></label>
+                            <input type="text" id="projUrl" inputmode="url" autocomplete="url" maxlength="300" placeholder="Ex.: github.com/usuario/projeto">
+                            <small class="form-hint">Repositório, site, vídeo ou apresentação. Pode colar com ou sem https://</small>
+                        </div>
                     </fieldset>
 
                     <fieldset class="sheet-part">
@@ -228,18 +233,18 @@
                     </fieldset>
 
                     <fieldset class="sheet-part">
-                        <legend>Resumo e artigos</legend>
+                        <legend>Resumo e artigo</legend>
                         <div class="field">
                             <label for="projSummary">Resumo do projeto *</label>
                             <textarea id="projSummary" rows="5" required maxlength="2000" placeholder="Conte o objetivo, como foi feito e o que foi alcançado."></textarea>
                             <small class="form-hint char-count" id="summaryCount">0 / 2000</small>
                         </div>
                         <div class="field">
-                            <span class="lbl" id="pdfLabel">Artigos em PDF *</span>
+                            <span class="lbl" id="pdfLabel">Artigo do projeto (PDF) *</span>
                             <div class="picker">
-                                <input type="file" id="projArticles" class="file-hidden" accept=".pdf,application/pdf" multiple aria-labelledby="pdfLabel">
-                                <label for="projArticles" class="btn-outline">Adicionar PDF</label>
-                                <span class="picker-name" id="pdfHint">Obrigatório: 1 a 5 arquivos PDF de até 10 MB cada</span>
+                                <input type="file" id="projArticle" class="file-hidden" accept=".pdf,application/pdf" aria-labelledby="pdfLabel">
+                                <label for="projArticle" class="btn-outline" id="pdfButton">Escolher PDF</label>
+                                <span class="picker-name" id="pdfHint">Obrigatório: o artigo do projeto, em PDF de até 10 MB</span>
                             </div>
                             <ul id="fileList" class="file-list"></ul>
                         </div>
@@ -255,7 +260,7 @@
 
     <div id="toasts" aria-live="polite"></div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0"></script>
     <script src="js/supabase.js"></script>
     <script src="js/main.js"></script>
 </body>
